@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spreetail – Dashboard</title>
+  <meta name="description" content="Spreetail shared expenses – manage your group expenses, balances, and settlements." />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="dashboard-page">
+
+  <!-- Top nav -->
+  <header class="topbar">
+    <div class="topbar-brand">💸 Spreetail</div>
+    <div class="topbar-right">
+      <span id="user-name" class="topbar-user"></span>
+      <button class="btn-ghost" onclick="logout()" id="logout-btn">Log Out</button>
+    </div>
+  </header>
+
+  <!-- Group selector bar -->
+  <div class="group-bar">
+    <select id="group-select" onchange="onGroupChange()" aria-label="Select group">
+      <option value="">— Select a group —</option>
+    </select>
+    <button class="btn-small" onclick="openModal('new-group-modal')" id="create-group-btn">+ New Group</button>
+  </div>
+
+  <!-- Main tabs -->
+  <nav class="tabs">
+    <button class="tab active" data-tab="overview" onclick="switchTab('overview')" id="nav-overview">Overview</button>
+    <button class="tab" data-tab="expenses" onclick="switchTab('expenses')" id="nav-expenses">Expenses</button>
+    <button class="tab" data-tab="import" onclick="switchTab('import')" id="nav-import">Import CSV</button>
+    <button class="tab" data-tab="settlements" onclick="switchTab('settlements')" id="nav-settlements">Settlements</button>
+    <button class="tab" data-tab="members" onclick="switchTab('members')" id="nav-members">Members</button>
+  </nav>
+
+  <!-- ── Tab: Overview ──────────────────────────────────────────────────── -->
+  <section class="tab-content active" id="tab-overview">
+    <h2>Balances</h2>
+    <p class="hint">Who owes what in this group. Positive = owed money, negative = owes money.</p>
+
+    <div id="balances-list" class="card-grid"></div>
+
+    <h2 style="margin-top:2rem;">Who Pays Whom</h2>
+    <p class="hint">Simplified settlement summary (Aisha's view).</p>
+    <div id="transactions-list" class="card-grid"></div>
+  </section>
+
+  <!-- ── Tab: Expenses ──────────────────────────────────────────────────── -->
+  <section class="tab-content hidden" id="tab-expenses">
+    <div class="section-header">
+      <h2>Expenses</h2>
+      <button class="btn-small" onclick="openModal('add-expense-modal')" id="add-expense-btn">+ Add Expense</button>
+    </div>
+    <div id="expenses-list" class="expense-table-wrap"></div>
+  </section>
+
+  <!-- ── Tab: Import CSV ────────────────────────────────────────────────── -->
+  <section class="tab-content hidden" id="tab-import">
+    <h2>Import CSV</h2>
+    <p class="hint">Upload your <code>expenses_export.csv</code>. The importer will detect and log all data anomalies.</p>
+
+    <div class="card">
+      <form id="import-form" onsubmit="handleImport(event)">
+        <div class="field">
+          <label for="import-file">CSV File</label>
+          <input type="file" id="import-file" accept=".csv" required />
+        </div>
+        <button type="submit" class="btn-primary" id="import-btn">Upload &amp; Import</button>
+      </form>
+    </div>
+
+    <!-- Import report appears here after upload -->
+    <div id="import-report" class="hidden">
+      <h3>Import Report</h3>
+      <div id="import-summary" class="import-summary"></div>
+      <h4>Anomalies Detected</h4>
+      <div id="anomaly-table-wrap"></div>
+      <h4 style="margin-top:1.5rem;">Expenses Imported</h4>
+      <div id="imported-expenses-wrap"></div>
+
+      <!-- Pending approvals for Meera -->
+      <div id="pending-section" class="hidden">
+        <h4 style="margin-top:1.5rem;">⚠️ Pending Meera's Approval (Duplicates)</h4>
+        <p class="hint">These rows were flagged as duplicates. Approve or reject each one.</p>
+        <div id="pending-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Tab: Settlements ───────────────────────────────────────────────── -->
+  <section class="tab-content hidden" id="tab-settlements">
+    <div class="section-header">
+      <h2>Settlements</h2>
+      <button class="btn-small" onclick="openModal('add-settlement-modal')" id="add-settlement-btn">+ Record Payment</button>
+    </div>
+    <div id="settlements-list"></div>
+  </section>
+
+  <!-- ── Tab: Members ───────────────────────────────────────────────────── -->
+  <section class="tab-content hidden" id="tab-members">
+    <div class="section-header">
+      <h2>Group Members</h2>
+      <button class="btn-small" onclick="openModal('add-member-modal')" id="add-member-btn">+ Add Member</button>
+    </div>
+    <div id="members-list"></div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- MODALS                                                                 -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- New Group Modal -->
+  <div class="modal-overlay hidden" id="new-group-modal">
+    <div class="modal">
+      <h3>Create Group</h3>
+      <form onsubmit="createGroup(event)">
+        <div class="field">
+          <label for="new-group-name">Group Name</label>
+          <input type="text" id="new-group-name" placeholder="Flatmates 2024" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" onclick="closeModal('new-group-modal')">Cancel</button>
+          <button type="submit" class="btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Expense Modal -->
+  <div class="modal-overlay hidden" id="add-expense-modal">
+    <div class="modal">
+      <h3>Add Expense</h3>
+      <form onsubmit="addExpense(event)">
+        <div class="field">
+          <label for="exp-desc">Description</label>
+          <input type="text" id="exp-desc" placeholder="Grocery run" required />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="exp-amount">Amount</label>
+            <input type="number" id="exp-amount" step="0.01" min="0.01" placeholder="500" required />
+          </div>
+          <div class="field">
+            <label for="exp-currency">Currency</label>
+            <select id="exp-currency">
+              <option value="INR">INR</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="exp-date">Date</label>
+          <input type="date" id="exp-date" required />
+        </div>
+        <div class="field">
+          <label for="exp-payer">Paid By</label>
+          <select id="exp-payer" required></select>
+        </div>
+        <div class="field">
+          <label for="exp-split">Split Type</label>
+          <select id="exp-split">
+            <option value="equal">Equal</option>
+            <option value="payer_only">Payer Only</option>
+          </select>
+        </div>
+        <div id="exp-error" class="error-msg hidden"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" onclick="closeModal('add-expense-modal')">Cancel</button>
+          <button type="submit" class="btn-primary">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Settlement Modal -->
+  <div class="modal-overlay hidden" id="add-settlement-modal">
+    <div class="modal">
+      <h3>Record Settlement</h3>
+      <form onsubmit="addSettlement(event)">
+        <div class="field">
+          <label for="set-payer">Paid By</label>
+          <select id="set-payer" required></select>
+        </div>
+        <div class="field">
+          <label for="set-payee">Paid To</label>
+          <select id="set-payee" required></select>
+        </div>
+        <div class="field">
+          <label for="set-amount">Amount (INR)</label>
+          <input type="number" id="set-amount" step="0.01" min="0.01" required />
+        </div>
+        <div class="field">
+          <label for="set-date">Date</label>
+          <input type="date" id="set-date" />
+        </div>
+        <div id="set-error" class="error-msg hidden"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" onclick="closeModal('add-settlement-modal')">Cancel</button>
+          <button type="submit" class="btn-primary">Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Member Modal -->
+  <div class="modal-overlay hidden" id="add-member-modal">
+    <div class="modal">
+      <h3>Add Member</h3>
+      <form onsubmit="addMember(event)">
+        <div class="field">
+          <label for="mem-user">User</label>
+          <select id="mem-user" required></select>
+        </div>
+        <div class="field">
+          <label for="mem-joined">Joined Date</label>
+          <input type="date" id="mem-joined" required />
+        </div>
+        <div id="mem-error" class="error-msg hidden"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" onclick="closeModal('add-member-modal')">Cancel</button>
+          <button type="submit" class="btn-primary">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Expense Detail Modal -->
+  <div class="modal-overlay hidden" id="expense-detail-modal">
+    <div class="modal">
+      <h3 id="detail-title">Expense Detail</h3>
+      <div id="detail-body"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeModal('expense-detail-modal')">Close</button>
+        <button class="btn-danger" id="detail-delete-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

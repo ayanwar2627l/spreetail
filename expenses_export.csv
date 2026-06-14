@@ -1,0 +1,14 @@
+description,paid_by,amount,currency,date,split_type
+Grocery shopping,Aisha,1200,INR,2024-01-05,equal
+Netflix subscription,Rohan,649,INR,2024-01-08,equal
+Electricity bill,Priya,85,USD,2024-01-10,equal
+Internet bill,Meera,899,INR,2024-01-12,equal
+Grocery shopping,Aisha,1200,INR,2024-01-05,equal
+Gas cylinder,Sam,950,INR,2024-01-03,equal
+,Rohan,300,INR,2024-01-15,equal
+Water bill,,450,INR,2024-01-18,equal
+Pizza night,Aisha,abc,INR,2024-01-20,equal
+House supplies,Priya,-600,INR,2024-01-22,equal
+Amazon order,Meera,1500,EURO,2024-01-25,equal
+New Year party,Aisha,3500,INR,2025-12-31,equal
+Cleaning supplies,Rohan,380,INR,2024-03-10,percentage
